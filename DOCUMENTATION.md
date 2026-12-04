@@ -8,7 +8,6 @@ Parses the input url.
 **Note**: This *throws* if invalid urls are provided.
 
 #### Params
-
 - **String** `url`: The input url.
 - **Boolean|Object** `normalize`: Whether to normalize the url or not. Default is `false`. If `true`, the url will be normalized. If an object,
 it will be the options object sent to
