@@ -21,7 +21,7 @@
   },
   "scripts": {
     "test": "node test/index.mjs && tsd",
-    "build": "pkgroll && sed -i '' 's|/\\*!|/**|g' dist/index.js"
+    "build": "pkgroll && sed -i.bak 's|/\\*!|/**|g' dist/index.js && rm dist/index.js.bak"
   },
   "repository": {
     "type": "git",
