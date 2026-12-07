@@ -368,6 +368,127 @@ const INPUTS = [
       parse_failed: false,
     },
   ],
+  // scp-like SSH URLs (issue #107)
+  [
+    [
+      "first.last@host.com:owner/repo.git",
+      false,
+    ],
+    {
+      protocols: ["ssh"],
+      protocol: "ssh",
+      port: "",
+      resource: "host.com",
+      host: "host.com",
+      user: "first.last",
+      password: "",
+      pathname: "/owner/repo.git",
+      hash: "",
+      search: "",
+      query: {},
+      parse_failed: false,
+    },
+  ],
+  [
+    [
+      "1user@host.com:owner/repo.git",
+      false,
+    ],
+    {
+      protocols: ["ssh"],
+      protocol: "ssh",
+      port: "",
+      resource: "host.com",
+      host: "host.com",
+      user: "1user",
+      password: "",
+      pathname: "/owner/repo.git",
+      hash: "",
+      search: "",
+      query: {},
+      parse_failed: false,
+    },
+  ],
+  [
+    [
+      "git@[::1]:owner/repo.git",
+      false,
+    ],
+    {
+      protocols: ["ssh"],
+      protocol: "ssh",
+      port: "",
+      resource: "[::1]",
+      host: "[::1]",
+      user: "git",
+      password: "",
+      pathname: "/owner/repo.git",
+      hash: "",
+      search: "",
+      query: {},
+      parse_failed: false,
+    },
+  ],
+  [
+    [
+      "git@host.com:owner/répo.git",
+      false,
+    ],
+    {
+      protocols: ["ssh"],
+      protocol: "ssh",
+      port: "",
+      resource: "host.com",
+      host: "host.com",
+      user: "git",
+      password: "",
+      pathname: "/owner/répo.git",
+      hash: "",
+      search: "",
+      query: {},
+      parse_failed: false,
+    },
+  ],
+  [
+    [
+      "git@github.com:owner/c++.git",
+      false,
+    ],
+    {
+      protocols: ["ssh"],
+      protocol: "ssh",
+      port: "",
+      resource: "github.com",
+      host: "github.com",
+      user: "git",
+      password: "",
+      pathname: "/owner/c++.git",
+      hash: "",
+      search: "",
+      query: {},
+      parse_failed: false,
+    },
+  ],
+  [
+    [
+      "host.com:owner/repo.git",
+      false,
+    ],
+    {
+      protocols: ["ssh"],
+      protocol: "ssh",
+      port: "",
+      resource: "host.com",
+      host: "host.com",
+      user: "",
+      password: "",
+      pathname: "/owner/repo.git",
+      hash: "",
+      search: "",
+      query: {},
+      parse_failed: false,
+    },
+  ],
 ];
 
 tester.describe("check urls", test => {
@@ -387,6 +508,11 @@ tester.describe("check urls", test => {
             test.expect(res).toEqual(c[1]);
         });
     });
+
+    test.should("not treat custom schemes as user-less scp-like urls", () => {
+        test.expect(parseUrl("com.example.app:/callback").protocol).toBe("com.example.app")
+        test.expect(parseUrl("mailto:someone@example.com").protocol).toBe("mailto")
+    })
 
     test.should("throw if url is empty", () => {
         test.expect(() => {

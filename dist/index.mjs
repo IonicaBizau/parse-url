@@ -32,6 +32,9 @@ const getCustomProtocol = (urlString) => {
   try {
     const { protocol } = new URL(urlString);
     const hasAuthority = urlString.slice(0, protocol.length + 2).toLowerCase() === `${protocol}//`;
+    if (protocol === "localhost:" && !hasAuthority && /^\d{1,5}([/?#]|$)/.test(urlString.slice(protocol.length))) {
+      return void 0;
+    }
     if (protocol.endsWith(":") && (!protocol.includes(".") || hasAuthority) && !supportedProtocols.has(protocol)) {
       return protocol;
     }
@@ -365,7 +368,8 @@ function normalizeUrl(urlString, options) {
  *    - `parse_failed` (Boolean): Whether the parsing failed or not.
  */
 const parseUrl = (url, normalize = false) => {
-  const GIT_RE = /^(?:([a-zA-Z_][a-zA-Z0-9_-]{0,31})@|https?:\/\/)([\w\.\-@]+)[\/:](([\~,\.\w,\-,\_,\/,\s]|%[0-9A-Fa-f]{2})+?(?:\.git|\/)?)$/;
+  const GIT_RE = /^(?:([^@\s\/:\[\]]+)@|https?:\/\/)(\[[0-9A-Fa-f:.]+\]|[\w\.\-@]+)[\/:]((?:[^%]|%[0-9A-Fa-f]{2})+)$/;
+  const GIT_USERLESS_RE = /^()([\w\-]+(?:\.[\w\-]+)+):((?:[^%\/]|%[0-9A-Fa-f]{2})(?:[^%]|%[0-9A-Fa-f]{2})*)$/;
   const throwErr = (msg) => {
     const err = new Error(msg);
     err.subject_url = url;
@@ -386,16 +390,21 @@ const parseUrl = (url, normalize = false) => {
     url = normalizeUrl(url, normalize);
   }
   const parsed = parsePath(url);
-  if (parsed.parse_failed) {
+  const isUserlessScp = !parsed.parse_failed && parsed.protocol.includes(".") && !/^[^:]*:\/\//.test(url);
+  if (parsed.parse_failed || isUserlessScp) {
+    const href = isUserlessScp ? url : parsed.href;
     let hash = "";
-    let hrefWithoutHash = parsed.href;
-    const hashIndex = parsed.href.indexOf("#");
+    let hrefWithoutHash = href;
+    const hashIndex = href.indexOf("#");
     if (hashIndex !== -1) {
-      hash = parsed.href.slice(hashIndex + 1);
-      hrefWithoutHash = parsed.href.slice(0, hashIndex);
+      hash = href.slice(hashIndex + 1);
+      hrefWithoutHash = href.slice(0, hashIndex);
     }
-    const matched = hrefWithoutHash.match(GIT_RE);
+    const matched = hrefWithoutHash.match(isUserlessScp ? GIT_USERLESS_RE : GIT_RE);
     if (matched) {
+      parsed.port = "";
+      parsed.search = "";
+      parsed.query = {};
       parsed.protocols = ["ssh"];
       parsed.protocol = "ssh";
       parsed.resource = matched[2];
@@ -404,10 +413,8 @@ const parseUrl = (url, normalize = false) => {
       parsed.pathname = `/${matched[3]}`;
       parsed.parse_failed = false;
       parsed.hash = hash;
-      if (hash) {
-        parsed.href = `${hrefWithoutHash}#${hash}`;
-      }
-    } else {
+      parsed.href = hash ? `${hrefWithoutHash}#${hash}` : hrefWithoutHash;
+    } else if (!isUserlessScp) {
       throwErr("URL parsing failed.");
     }
   }

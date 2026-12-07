@@ -37,11 +37,16 @@ const parseUrl = (url, normalize = false) => {
 
     // Constants
     /**
-     * ([a-zA-Z_][a-zA-Z0-9_-]{0,31}) Try to match the user
-     * ([\w\.\-@]+) Match the host/resource
-     * (([\~,\.\w,\-,\_,\/,\s]|%[0-9A-Fa-f]{2})+?(?:\.git|\/)?) Match the path, allowing spaces/white
+     * ([^@\s\/:\[\]]+) Try to match the user (e.g. `git`, `first.last`, `1user`)
+     * (\[[0-9A-Fa-f:.]+\]|[\w\.\-@]+) Match the host/resource (including bracketed IPv6 addresses)
+     * ((?:[^%]|%[0-9A-Fa-f]{2})+) Match the path, allowing any character (e.g. spaces, `+`, non-ASCII)
+     *                              except for invalid percent-encodings
      */
-    const GIT_RE = /^(?:([a-zA-Z_][a-zA-Z0-9_-]{0,31})@|https?:\/\/)([\w\.\-@]+)[\/:](([\~,\.\w,\-,\_,\/,\s]|%[0-9A-Fa-f]{2})+?(?:\.git|\/)?)$/;
+    const GIT_RE = /^(?:([^@\s\/:\[\]]+)@|https?:\/\/)(\[[0-9A-Fa-f:.]+\]|[\w\.\-@]+)[\/:]((?:[^%]|%[0-9A-Fa-f]{2})+)$/;
+
+    // scp-like urls without a user (e.g. `host.com:owner/repo.git`). Paths starting
+    // with `/` are not matched, to keep custom schemes (e.g. `com.example.app:/callback`)
+    const GIT_USERLESS_RE = /^()([\w\-]+(?:\.[\w\-]+)+):((?:[^%\/]|%[0-9A-Fa-f]{2})(?:[^%]|%[0-9A-Fa-f]{2})*)$/;
 
     const throwErr = msg => {
         const err = new Error(msg)
@@ -68,20 +73,31 @@ const parseUrl = (url, normalize = false) => {
 
     const parsed = parsePath(url)
 
+    // `host.com:owner/repo.git` is a valid url for `parse-path` (having
+    // `host.com` as protocol), but git treats it as a scp-like ssh url
+    const isUserlessScp = !parsed.parse_failed
+        && parsed.protocol.includes(".")
+        && !/^[^:]*:\/\//.test(url)
+
     // Potential git-ssh urls
-    if (parsed.parse_failed) {
+    if (parsed.parse_failed || isUserlessScp) {
+        const href = isUserlessScp ? url : parsed.href
+
         // Extract hash fragment before matching, as GIT_RE doesn't handle it
         let hash = ""
-        let hrefWithoutHash = parsed.href
-        const hashIndex = parsed.href.indexOf("#")
+        let hrefWithoutHash = href
+        const hashIndex = href.indexOf("#")
         if (hashIndex !== -1) {
-            hash = parsed.href.slice(hashIndex + 1)
-            hrefWithoutHash = parsed.href.slice(0, hashIndex)
+            hash = href.slice(hashIndex + 1)
+            hrefWithoutHash = href.slice(0, hashIndex)
         }
 
-        const matched = hrefWithoutHash.match(GIT_RE)
+        const matched = hrefWithoutHash.match(isUserlessScp ? GIT_USERLESS_RE : GIT_RE)
 
         if (matched) {
+            parsed.port = ""
+            parsed.search = ""
+            parsed.query = {}
             parsed.protocols = ["ssh"]
             parsed.protocol = "ssh"
             parsed.resource = matched[2]
@@ -90,10 +106,8 @@ const parseUrl = (url, normalize = false) => {
             parsed.pathname = `/${matched[3]}`
             parsed.parse_failed = false
             parsed.hash = hash
-            if (hash) {
-                parsed.href = `${hrefWithoutHash}#${hash}`
-            }
-        } else {
+            parsed.href = hash ? `${hrefWithoutHash}#${hash}` : hrefWithoutHash
+        } else if (!isUserlessScp) {
             throwErr("URL parsing failed.")
         }
     }
