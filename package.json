@@ -1,6 +1,6 @@
 {
   "name": "parse-url",
-  "version": "11.2.0",
+  "version": "11.2.1",
   "description": "An advanced url parser supporting git urls too.",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -61,6 +61,7 @@
     "cli.js",
     "index.js",
     "index.d.ts",
+    "index.d.mts",
     "bloggify.js",
     "bloggify.json",
     "bloggify/"
