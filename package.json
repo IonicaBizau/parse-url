@@ -61,7 +61,6 @@
     "cli.js",
     "index.js",
     "index.d.ts",
-    "index.d.mts",
     "bloggify.js",
     "bloggify.json",
     "bloggify/"
