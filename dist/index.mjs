@@ -369,7 +369,7 @@ function normalizeUrl(urlString, options) {
  */
 const parseUrl = (url, normalize = false) => {
   const GIT_RE = /^(?:([^@\s\/:\[\]]+)@|https?:\/\/)(\[[0-9A-Fa-f:.]+\]|[\w\.\-@]+)[\/:]((?:[^%]|%[0-9A-Fa-f]{2})+)$/;
-  const GIT_USERLESS_RE = /^()([\w\-]+(?:\.[\w\-]+)+):((?:[^%\/]|%[0-9A-Fa-f]{2})(?:[^%]|%[0-9A-Fa-f]{2})*)$/;
+  const GIT_USERLESS_RE = /^()(\[[0-9A-Fa-f:.]+\]|\w[\w\-]*(?:\.[\w\-]+)+):((?:[^%\/]|%[0-9A-Fa-f]{2})(?:[^%]|%[0-9A-Fa-f]{2})*)$/;
   const throwErr = (msg) => {
     const err = new Error(msg);
     err.subject_url = url;
@@ -400,7 +400,7 @@ const parseUrl = (url, normalize = false) => {
       hash = href.slice(hashIndex + 1);
       hrefWithoutHash = href.slice(0, hashIndex);
     }
-    const matched = hrefWithoutHash.match(isUserlessScp ? GIT_USERLESS_RE : GIT_RE);
+    const matched = !isUserlessScp && hrefWithoutHash.match(GIT_RE) || hrefWithoutHash.match(GIT_USERLESS_RE);
     if (matched) {
       parsed.port = "";
       parsed.search = "";
