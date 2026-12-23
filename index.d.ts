@@ -2,7 +2,7 @@ import parsePath = require("parse-path");
 import normalizeUrl = require("normalize-url");
 
 declare namespace parseUrl {
-  const MAX_INPUT_LENGTH: 2048;
+  let MAX_INPUT_LENGTH: number;
 
   type NormalizeOptions = normalizeUrl.Options;
 
