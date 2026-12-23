@@ -307,6 +307,27 @@ const INPUTS = [
       parse_failed: false,
     },
   ],
+  // Git urls having `:` before the path and no user
+  [
+    [
+      "https://github.com:owner/repo.git",
+      false,
+    ],
+    {
+      protocols: ["ssh"],
+      protocol: "ssh",
+      port: "",
+      resource: "github.com",
+      host: "github.com",
+      user: "",
+      password: "",
+      pathname: "/owner/repo.git",
+      hash: "",
+      search: "",
+      query: {},
+      parse_failed: false,
+    },
+  ],
   // SSH URLs with hash fragments
   [
     [
