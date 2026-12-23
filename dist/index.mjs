@@ -409,7 +409,7 @@ const parseUrl = (url, normalize = false) => {
       parsed.protocol = "ssh";
       parsed.resource = matched[2];
       parsed.host = matched[2];
-      parsed.user = matched[1];
+      parsed.user = matched[1] || "";
       parsed.pathname = `/${matched[3]}`;
       parsed.parse_failed = false;
       parsed.hash = hash;
