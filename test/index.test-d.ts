@@ -15,4 +15,5 @@ expectType<parseUrl.ParsedUrl>(
 declare const err: parseUrl.ParsingError;
 expectType<string>(err.subject_url);
 
-expectType<2048>(parseUrl.MAX_INPUT_LENGTH);
+expectType<number>(parseUrl.MAX_INPUT_LENGTH);
+parseUrl.MAX_INPUT_LENGTH = 4096;
