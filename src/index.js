@@ -44,9 +44,10 @@ const parseUrl = (url, normalize = false) => {
      */
     const GIT_RE = /^(?:([^@\s\/:\[\]]+)@|https?:\/\/)(\[[0-9A-Fa-f:.]+\]|[\w\.\-@]+)[\/:]((?:[^%]|%[0-9A-Fa-f]{2})+)$/;
 
-    // scp-like urls without a user (e.g. `host.com:owner/repo.git`). Paths starting
+    // scp-like urls without a user (e.g. `host.com:owner/repo.git` or
+    // `[::1]:owner/repo.git`). Paths starting
     // with `/` are not matched, to keep custom schemes (e.g. `com.example.app:/callback`)
-    const GIT_USERLESS_RE = /^()([\w\-]+(?:\.[\w\-]+)+):((?:[^%\/]|%[0-9A-Fa-f]{2})(?:[^%]|%[0-9A-Fa-f]{2})*)$/;
+    const GIT_USERLESS_RE = /^()(\[[0-9A-Fa-f:.]+\]|\w[\w\-]*(?:\.[\w\-]+)+):((?:[^%\/]|%[0-9A-Fa-f]{2})(?:[^%]|%[0-9A-Fa-f]{2})*)$/;
 
     const throwErr = msg => {
         const err = new Error(msg)
@@ -92,7 +93,10 @@ const parseUrl = (url, normalize = false) => {
             hrefWithoutHash = href.slice(0, hashIndex)
         }
 
-        const matched = hrefWithoutHash.match(isUserlessScp ? GIT_USERLESS_RE : GIT_RE)
+        // Hosts which are not valid protocols (e.g. `192.168.0.1`, `my_host.com` or `[::1]`)
+        // make `parse-path` fail, so the user-less form has to be checked there too
+        const matched = (!isUserlessScp && hrefWithoutHash.match(GIT_RE))
+            || hrefWithoutHash.match(GIT_USERLESS_RE)
 
         if (matched) {
             parsed.port = ""
